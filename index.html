@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Permit intake form | Multi-step form demo</title>
+<meta name="description" content="A hand-coded, accessible multi-step intake form with validation, spam protection and a review step.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2F4F3; --card:#FFFFFF; --ink:#13232B; --muted:#51616A;
+  --line:#C9D2D6; --stake:#C8431B; --stake-dark:#A33510; --ok:#1F6B4A; --err:#B3261E;
+  --font:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.0625rem/1.55 var(--font)}
+.skip{position:absolute;left:-999px;top:0;background:var(--ink);color:#fff;padding:.6rem 1rem}
+.skip:focus{left:0;z-index:10}
+.wrap{max-width:62rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+h1{font:800 clamp(1.9rem,4.5vw,2.9rem)/1.05 var(--font);font-stretch:80%;letter-spacing:-.01em;margin:0 0 .6rem}
+.lede{color:var(--muted);max-width:38rem;margin:0 0 2rem}
+.layout{display:grid;grid-template-columns:15rem 1fr;gap:2rem;align-items:start}
+/* Step list reads like the title block on a plan sheet */
+.steps{list-style:none;margin:0;padding:0;border:2px solid var(--ink);background:var(--card)}
+.steps li{padding:.8rem 1rem;border-bottom:1px solid var(--line);display:flex;gap:.7rem;align-items:center;color:var(--muted)}
+.steps li:last-child{border-bottom:0}
+.steps .n{flex:none;width:1.7rem;height:1.7rem;border:2px solid currentColor;display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.steps li[aria-current="step"]{color:var(--ink);font-weight:700;background:#FBE9E2;box-shadow:inset 5px 0 0 var(--stake)}
+.steps li.done{color:var(--ok)}
+.steps li.done .n{background:var(--ok);color:#fff;border-color:var(--ok)}
+form{background:var(--card);border:2px solid var(--ink);padding:1.75rem}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;margin:0 0 .25rem}
+.step-title{font:700 1.5rem/1.2 var(--font);font-stretch:85%;margin:0 0 .25rem}
+.step-title:focus{outline:none}
+.hint{color:var(--muted);font-size:.95rem;margin:0 0 1.25rem}
+.field{margin:0 0 1.2rem}
+label,.lbl{display:block;font-weight:600;margin-bottom:.3rem}
+.opt{font-weight:400;color:var(--muted)}
+input[type=text],input[type=email],input[type=tel],select,textarea{
+  width:100%;font:inherit;color:var(--ink);background:#fff;border:2px solid #6B7A82;padding:.65rem .75rem;border-radius:0}
+textarea{min-height:9rem;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible,.choice input:focus-visible+span{outline:3px solid var(--stake);outline-offset:2px}
+[aria-invalid="true"]{border-color:var(--err)!important;background:#FDF3F2}
+.error{color:var(--err);font-weight:600;font-size:.95rem;margin:.35rem 0 0}
+.error:empty{display:none}
+.choices{display:grid;gap:.5rem}
+.choice{position:relative}
+.choice input{position:absolute;opacity:0}
+.choice span{display:block;padding:.7rem .9rem;border:2px solid #6B7A82;cursor:pointer}
+.choice input:checked+span{border-color:var(--ink);background:#FBE9E2;box-shadow:inset 5px 0 0 var(--stake);font-weight:600}
+.summary{margin:0 0 1.25rem;border:2px solid var(--line)}
+.summary div{display:grid;grid-template-columns:9rem 1fr;gap:1rem;padding:.7rem .9rem;border-bottom:1px solid var(--line)}
+.summary div:last-child{border-bottom:0}
+.summary dt{font-weight:600;color:var(--muted)}
+.summary dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.summary a{color:var(--stake-dark);font-weight:600}
+.actions{display:flex;justify-content:space-between;gap:1rem;margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--line)}
+button{font:700 1rem var(--font);padding:.8rem 1.4rem;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;border-radius:0}
+button.primary{background:var(--stake);border-color:var(--stake);color:#fff}
+button.primary:hover{background:var(--stake-dark);border-color:var(--stake-dark)}
+button:disabled{opacity:.6;cursor:wait}
+.alert{border:2px solid var(--err);background:#FDF3F2;padding:.9rem 1rem;margin:0 0 1.25rem}
+.alert:focus{outline:3px solid var(--stake)}
+.alert h3{margin:0 0 .3rem;font-size:1rem}
+.alert ul{margin:0;padding-left:1.2rem}
+.alert a{color:var(--err);font-weight:600}
+.done-box{text-align:left}
+.done-box .ref{font:700 1.1rem var(--font);background:var(--paper);display:inline-block;padding:.3rem .6rem;border:2px solid var(--ink)}
+.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+.note{font-size:.9rem;color:var(--muted);margin-top:1rem}
+[hidden]{display:none!important}
+@media (max-width:760px){
+  .layout{grid-template-columns:1fr}
+  .steps{display:grid;grid-template-columns:repeat(5,1fr)}
+  .steps li{flex-direction:column;gap:.2rem;padding:.6rem .2rem;text-align:center;border-bottom:0;border-right:1px solid var(--line);font-size:.78rem}
+  .steps li:last-child{border-right:0}
+  .steps li[aria-current="step"]{box-shadow:inset 0 -5px 0 var(--stake)}
+  form{padding:1.25rem}
+  .summary div{grid-template-columns:1fr;gap:.1rem}
+}
+@media (prefers-reduced-motion:no-preference){
+  .panel{animation:in .25s ease-out}
+  @keyframes in{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#form">Skip to the form</a>
+<main class="wrap">
+  <h1>Start a permit request</h1>
+  <p class="lede">Tell us about your project in five short steps. We review every request and reply within one business day.</p>
+
+  <div class="layout">
+    <ol class="steps" id="steps" aria-label="Form progress">
+      <li><span class="n">1</span>Project</li>
+      <li><span class="n">2</span>Scope</li>
+      <li><span class="n">3</span>Timing</li>
+      <li><span class="n">4</span>Contact</li>
+      <li><span class="n">5</span>Review</li>
+    </ol>
+
+    <!-- Netlify Forms: data-netlify turns on storage and email notification. bot-field is the spam trap. -->
+    <form id="form" name="intake" method="POST" action="/" data-netlify="true" data-netlify-honeypot="bot-field" novalidate>
+      <input type="hidden" name="form-name" value="intake">
+      <p class="hp" aria-hidden="true"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+
+      <div id="alert" class="alert" role="alert" tabindex="-1" hidden></div>
+
+      <fieldset class="panel" data-step="0">
+        <legend><h2 class="step-title" tabindex="-1">Where is the project?</h2></legend>
+        <p class="hint">We use the address to find the right jurisdiction and building department.</p>
+        <div class="field">
+          <label for="address">Project address</label>
+          <input id="address" name="address" type="text" autocomplete="street-address" required aria-describedby="address-err">
+          <p class="error" id="address-err"></p>
+        </div>
+        <div class="field">
+          <label for="type">Project type</label>
+          <select id="type" name="project_type" required aria-describedby="type-err">
+            <option value="">Choose a project type</option>
+            <option>Telecommunications and right-of-way</option>
+            <option>Building permits</option>
+            <option>Zoning and site feasibility</option>
+            <option>Environmental and utility coordination</option>
+            <option>Code compliance and violations</option>
+            <option>Licensing and regulatory filings</option>
+            <option>Closeout, inspections, and records</option>
+          </select>
+          <p class="error" id="type-err"></p>
+        </div>
+      </fieldset>
+
+      <fieldset class="panel" data-step="1" hidden>
+        <legend><h2 class="step-title" tabindex="-1">What needs to get done?</h2></legend>
+        <p class="hint">A few sentences is enough. Include any permits, notices, or deadlines you already know about.</p>
+        <div class="field">
+          <label for="scope">Project scope</label>
+          <textarea id="scope" name="scope" required minlength="20" aria-describedby="scope-err"></textarea>
+          <p class="error" id="scope-err"></p>
+        </div>
+      </fieldset>
+
+      <fieldset class="panel" data-step="2" hidden>
+        <legend><h2 class="step-title" tabindex="-1">Timing and budget</h2></legend>
+        <p class="hint">This helps us plan the right level of support.</p>
+        <div class="field" role="radiogroup" aria-labelledby="timeline-l" aria-describedby="timeline-err">
+          <span class="lbl" id="timeline-l">When do you need this done?</span>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="timeline" value="Within 30 days" required><span>Within 30 days</span></label>
+            <label class="choice"><input type="radio" name="timeline" value="1 to 3 months"><span>1 to 3 months</span></label>
+            <label class="choice"><input type="radio" name="timeline" value="3 to 6 months"><span>3 to 6 months</span></label>
+            <label class="choice"><input type="radio" name="timeline" value="Flexible"><span>Flexible</span></label>
+          </div>
+          <p class="error" id="timeline-err"></p>
+        </div>
+        <div class="field">
+          <label for="budget">Budget range</label>
+          <select id="budget" name="budget" required aria-describedby="budget-err">
+            <option value="">Choose a range</option>
+            <option>Under $5,000</option>
+            <option>$5,000 to $15,000</option>
+            <option>$15,000 to $50,000</option>
+            <option>Over $50,000</option>
+            <option>Not sure yet</option>
+          </select>
+          <p class="error" id="budget-err"></p>
+        </div>
+      </fieldset>
+
+      <fieldset class="panel" data-step="3" hidden>
+        <legend><h2 class="step-title" tabindex="-1">How do we reach you?</h2></legend>
+        <p class="hint">We only use your details to respond to this request.</p>
+        <div class="field">
+          <label for="name">Full name</label>
+          <input id="name" name="name" type="text" autocomplete="name" required aria-describedby="name-err">
+          <p class="error" id="name-err"></p>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-err">
+          <p class="error" id="email-err"></p>
+        </div>
+        <div class="field">
+          <label for="phone">Phone <span class="opt">(optional)</span></label>
+          <input id="phone" name="phone" type="tel" autocomplete="tel" aria-describedby="phone-err">
+          <p class="error" id="phone-err"></p>
+        </div>
+        <div class="field">
+          <label for="company">Company <span class="opt">(optional)</span></label>
+          <input id="company" name="company" type="text" autocomplete="organization">
+        </div>
+      </fieldset>
+
+      <fieldset class="panel" data-step="4" hidden>
+        <legend><h2 class="step-title" tabindex="-1">Check your details</h2></legend>
+        <p class="hint">Make sure everything is right, then send your request. Use Change to fix an answer.</p>
+        <dl class="summary" id="summary"></dl>
+      </fieldset>
+
+      <div class="actions">
+        <button type="button" id="back">Back</button>
+        <button type="button" id="next" class="primary">Continue</button>
+      </div>
+      <p class="note" id="mode" hidden></p>
+    </form>
+
+    <section id="success" class="done-box" hidden tabindex="-1" aria-live="polite"></section>
+  </div>
+</main>
+
+<script>
+(function(){
+  var form=document.getElementById('form'),
+      panels=[].slice.call(form.querySelectorAll('.panel')),
+      stepItems=[].slice.call(document.querySelectorAll('#steps li')),
+      backBtn=document.getElementById('back'),
+      nextBtn=document.getElementById('next'),
+      alertBox=document.getElementById('alert'),
+      summary=document.getElementById('summary'),
+      success=document.getElementById('success'),
+      current=0, last=panels.length-1;
+
+  var rules={
+    address:function(v){return v.trim().length<5?'Enter the full project address.':''},
+    project_type:function(v){return v?'':'Choose a project type.'},
+    scope:function(v){return v.trim().length<20?'Describe the scope in at least 20 characters.':''},
+    timeline:function(v){return v?'':'Choose when you need this done.'},
+    budget:function(v){return v?'':'Choose a budget range.'},
+    name:function(v){return v.trim().length<2?'Enter your full name.':''},
+    email:function(v){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())?'':'Enter a valid email, like name@company.com.'},
+    phone:function(v){return !v.trim()||v.replace(/\D/g,'').length>=10?'':'Enter a phone number with at least 10 digits, or leave it blank.'}
+  };
+  var labels={address:'Project address',project_type:'Project type',scope:'Project scope',timeline:'Timeline',budget:'Budget range',name:'Full name',email:'Email',phone:'Phone'};
+  var errIds={project_type:'type-err'};
+
+  function val(name){
+    if(name==='timeline'){var r=form.querySelector('input[name=timeline]:checked');return r?r.value:''}
+    return form.elements[name].value;
+  }
+  function errEl(name){return document.getElementById(errIds[name]||name+'-err')}
+  function setError(name,msg){
+    var e=errEl(name); if(!e) return;
+    e.textContent=msg;
+    var f=name==='timeline'?form.querySelector('input[name=timeline]'):form.elements[name];
+    if(name==='timeline'){f.closest('.field').setAttribute('aria-invalid',msg?'true':'false')}
+    else{f.setAttribute('aria-invalid',msg?'true':'false')}
+  }
+  function validateStep(i){
+    var bad=[];
+    [].slice.call(panels[i].querySelectorAll('[name]')).forEach(function(el){
+      var n=el.name; if(!rules[n]||bad.some(function(b){return b.name===n})) return;
+      var msg=rules[n](val(n)); setError(n,msg);
+      if(msg) bad.push({name:n,msg:msg});
+    });
+    return bad;
+  }
+  function showAlert(bad){
+    if(!bad.length){alertBox.hidden=true;alertBox.innerHTML='';return}
+    var h='<h3>Fix '+bad.length+(bad.length>1?' problems':' problem')+' to continue</h3><ul>';
+    bad.forEach(function(b){
+      var id=b.name==='timeline'?'timeline-l':(b.name==='project_type'?'type':b.name);
+      h+='<li><a href="#'+id+'" data-f="'+b.name+'">'+labels[b.name]+': '+b.msg+'</a></li>';
+    });
+    alertBox.innerHTML=h+'</ul>'; alertBox.hidden=false; alertBox.focus();
+  }
+  alertBox.addEventListener('click',function(e){
+    var a=e.target.closest('a'); if(!a) return; e.preventDefault();
+    var n=a.dataset.f, f=n==='timeline'?form.querySelector('input[name=timeline]'):form.elements[n];
+    if(f) f.focus();
+  });
+
+  function esc(s){return s.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function buildSummary(){
+    var rows=[['Address','address',0],['Project type','project_type',0],['Scope','scope',1],['Timeline','timeline',2],['Budget','budget',2],['Name','name',3],['Email','email',3],['Phone','phone',3],['Company','company',3]];
+    summary.innerHTML=rows.map(function(r){
+      var v=val(r[1]).trim()||'Not provided';
+      return '<div><dt>'+r[0]+'</dt><dd>'+esc(v)+' <a href="#" data-goto="'+r[2]+'">Change</a></dd></div>';
+    }).join('');
+  }
+  summary.addEventListener('click',function(e){
+    var a=e.target.closest('a[data-goto]'); if(!a) return; e.preventDefault(); go(+a.dataset.goto);
+  });
+
+  function go(i){
+    current=i;
+    panels.forEach(function(p,k){p.hidden=k!==i});
+    stepItems.forEach(function(li,k){
+      li.classList.toggle('done',k<i);
+      if(k===i) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current');
+    });
+    backBtn.style.visibility=i===0?'hidden':'visible';
+    nextBtn.textContent=i===last?'Send request':'Continue';
+    if(i===last) buildSummary();
+    alertBox.hidden=true;
+    var h=panels[i].querySelector('.step-title'); h.focus({preventScroll:true});
+    form.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }
+
+  // Re-check a field as soon as the person leaves it
+  form.addEventListener('focusout',function(e){
+    var n=e.target.name; if(rules[n]&&e.target.getAttribute('aria-invalid')==='true') setError(n,rules[n](val(n)));
+  });
+  form.addEventListener('input',function(e){
+    var n=e.target.name; if(rules[n]&&e.target.getAttribute('aria-invalid')==='true') setError(n,rules[n](val(n)));
+  });
+  form.addEventListener('change',function(e){if(e.target.name==='timeline') setError('timeline',rules.timeline(val('timeline')))});
+
+  backBtn.addEventListener('click',function(){if(current>0) go(current-1)});
+  nextBtn.addEventListener('click',function(){
+    if(current<last){
+      var bad=validateStep(current); showAlert(bad);
+      if(!bad.length) go(current+1);
+      return;
+    }
+    submit();
+  });
+  form.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='BUTTON'){e.preventDefault();nextBtn.click()}
+  });
+
+  function done(ref,live){
+    form.hidden=true; document.getElementById('steps').hidden=true;
+    success.hidden=false;
+    success.innerHTML='<h2 class="step-title">Request received</h2><p>Thank you, '+esc(val('name').split(' ')[0])+'. We will email <strong>'+esc(val('email'))+'</strong> within one business day.</p><p>Your reference: <span class="ref">'+ref+'</span></p>'+(live?'':'<p class="note">Demo mode: this copy is not hosted on Netlify, so nothing was sent. On Netlify, submissions are stored and emailed to the account owner.</p>');
+    success.focus();
+  }
+  function submit(){
+    // Spam trap: a filled hidden field means a bot. Pretend success and send nothing.
+    if(form.elements['bot-field'].value){done('CR-0000',true);return}
+    var all=[];[0,1,2,3].forEach(function(i){all=all.concat(validateStep(i))});
+    if(all.length){showAlert(all);return}
+    nextBtn.disabled=true; nextBtn.textContent='Sending...';
+    var ref='CR-'+Date.now().toString(36).toUpperCase().slice(-6);
+    var body=new URLSearchParams(new FormData(form)); body.set('reference',ref);
+    fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()})
+      .then(function(r){ if(!r.ok) throw 0; done(ref,true); })
+      .catch(function(){ done(ref,false); });
+  }
+
+  go(0);
+})();
+</script>
+</body>
+</html>
